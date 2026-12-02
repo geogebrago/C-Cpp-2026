@@ -2,36 +2,33 @@
 #define CCPP2026_WAY_H
 #include <algorithm>
 #include <vector>
-#include "basic.h"
 #include "estimate.h"
-
+using namespace std;
 bool moveCompare(const Move &a, const Move &b)
 {
     return a.score > b.score;
 }
-
-std::vector<Move> generateMoves()
+vector<Move> generateMoves()
 {
-    std::vector<Move> moves;
-    if (alivestone==0)
+    vector<Move> moves;
+    if (alivest==0)
     {
-        moves.push_back({boardSize/2,boardSize/2,0});
+        moves.push_back({bdsz/2,bdsz/2,0});
         return moves;
     }
-    for (int i=0;i<boardSize;i++)
-        for (int j=0;j<boardSize;j++)
-            if (nearCount[i][j]>0&&board[i][j]==EMPTY)
+    for (int i=0;i<bdsz;i++)
+        for (int j=0;j<bdsz;j++)
+            if (nearnum[i][j]>0&&bd[i][j]==EMPTY)
                 moves.push_back({i,j,0});
     if (moves.empty())
     {
-        for (int i=0;i<boardSize;i++)
-            for (int j=0;j<boardSize;j++)
-                if (board[i][j]==EMPTY)
+        for (int i=0;i<bdsz;i++)
+            for (int j=0;j<bdsz;j++)
+                if (bd[i][j]==EMPTY)
                     moves.push_back({i,j,0});
     }
     return moves;
 }
-
 int pointValue(int r, int c, int player)
 {
     int value = 0;
@@ -45,37 +42,35 @@ int pointValue(int r, int c, int player)
             {
                 int nr = r + direction * k * dr[d];
                 int nc = c + direction * k * dc[d];
-                if (!in(nr,nc) || board[nr][nc] != player)
+                if (!in(nr,nc) || bd[nr][nc] != player)
                 {
-                    if (in(nr,nc) && board[nr][nc] == EMPTY)
+                    if (in(nr,nc) && bd[nr][nc] == EMPTY)
                         ++open;
                     break;
                 }
                 ++count;
             }
         }
-        value += patternscore(count, open);
+        value += picscore(count, open);
     }
     return value;
 }
-
-void orderMoves(std::vector<Move>& moves, int player)
+void ordMoves(vector<Move>& moves, int player)
 {
     int opponent = player == BLACK ? WHITE : BLACK;
     for (Move& move : moves)
     {
-        move.score = std::max(static_cast<double>(pointValue(move.r, move.c, player)),
+        move.score = max(static_cast<double>(pointValue(move.r, move.c, player)),
                               pointValue(move.r, move.c, opponent) * defense);
     }
-    std::sort(moves.begin(), moves.end(), moveCompare);
+    sort(moves.begin(), moves.end(), moveCompare);
 }
-
 int widthAt(int ply)
 {
-    if (ply <= 1) return 14;
-    if (ply == 2) return 12;
-    if (ply == 3) return 10;
-    if (ply == 4) return 8;
+    if (ply <= 1) return 24;
+    if (ply == 2) return 22;
+    if (ply == 3) return 20;
+    if (ply == 4) return 18;
     return 6;
 }
 #endif

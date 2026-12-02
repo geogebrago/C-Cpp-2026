@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "basic.h"
 #include "wuziqi.h"
-
+using namespace std;
 const int wu=100000;
 const int huosi=10000;
 const int chongsi=1200;
@@ -11,7 +11,7 @@ const int huosan=1000;
 const int chongsan=100;
 const int huoer=10;
 const int chonger=1;
-int patternscore(int cnt,int huo)
+int picscore(int cnt,int huo)
 {
     if (cnt>=5) return wu;
     if (huo<=0) return 0;
@@ -32,39 +32,39 @@ int patternscore(int cnt,int huo)
     }
     return 0;
 }
-int getLine(int r,int c,int d,int *line)
+int getl(int r,int c,int d,int *l)
 {
     int length = 0;
     while (in(r,c))
     {
-        line[length++] = board[r][c];
+        l[length++] = bd[r][c];
         r += dr[d];
         c += dc[d];
     }
     return length;
 }
-double linescore(const int *line,int len,int player)
+double lscore(const int *l,int len,int player)
 {
     double tot=0;
     int i=0;
     while (i<len)
     {
-        if (line[i]!=player)
+        if (l[i]!=player)
         {
             ++i;
             continue;
         }
         int j=i;
-        while (j<len&&line[j]==player) ++j;
+        while (j<len&&l[j]==player) ++j;
         int cnt=j-i;
         int huo=0;
-        if (i>0&&line[i-1]==EMPTY) ++huo;
-        if (j<len&&line[j]==EMPTY) ++huo;
-        tot+=patternscore(cnt,huo);
-        if (cnt<4&&j+1<len&&line[j]==EMPTY&&line[j+1]==player)
+        if (i>0&&l[i-1]==EMPTY) ++huo;
+        if (j<len&&l[j]==EMPTY) ++huo;
+        tot+=picscore(cnt,huo);
+        if (cnt<4&&j+1<len&&l[j]==EMPTY&&l[j+1]==player)
         {
             int k=j+1;
-            while (k<len&&line[k]==player) ++k;
+            while (k<len&&l[k]==player) ++k;
             int cnt2=k-j-1;
             if (cnt2<4)
             {
@@ -76,9 +76,9 @@ double linescore(const int *line,int len,int player)
                 else
                 {
                     int huo2=0;
-                    if (i>0&&line[i-1]==EMPTY) ++huo2;
-                    if (k<len&&line[k]==EMPTY) ++huo2;
-                    tot+=patternscore(all,huo2);
+                    if (i>0&&l[i-1]==EMPTY) ++huo2;
+                    if (k<len&&l[k]==EMPTY) ++huo2;
+                    tot+=picscore(all,huo2);
                 }
                 i=k;
                 continue;
@@ -88,7 +88,7 @@ double linescore(const int *line,int len,int player)
     }
     return tot;
 }
-void linestart(int r,int c,int d, int &r0,int &c0)
+void lstart(int r,int c,int d, int &r0,int &c0)
 {
     switch (d)
     {
@@ -104,55 +104,55 @@ void linestart(int r,int c,int d, int &r0,int &c0)
         }
     case 2:
         {
-            int tp=std::min(r,c);
+            int tp=min(r,c);
             r0=r-tp,c0=c-tp;
             break;
         }
     case 3:
         {
-            int tp=std::min(r,boardSize-1-c);
+            int tp=min(r,bdsz-1-c);
             r0=r-tp,c0=c+tp;
             break;
         }
     }
 }
-void refreshline(int r,int c)
+void refreshl(int r,int c)
 {
-    int line[boardSize];
+    int l[bdsz];
     for (int d=0;d<4;++d)
     {
         int r0,c0;
-        linestart(r,c,d,r0,c0);
-        int len = getLine(r0,c0,d,line);
+        lstart(r,c,d,r0,c0);
+        int len = getl(r0,c0,d,l);
         for (int player=0;player<2;++player)
         {
-            double v=linescore(line,len,player);
-            score[player]+=v-lineScore[d][r][c][player];
-            for (int offset=0; offset<len; ++offset)
+            double v=lscore(l,len,player);
+            score[player]+=v-lScore[d][r][c][player];
+            for (int k=0; k<len; ++k)
             {
-                int rr = r0 + offset * dr[d];
-                int cc = c0 + offset * dc[d];
-                lineScore[d][rr][cc][player] = v;
+                int rr = r0 + k * dr[d];
+                int cc = c0 + k * dc[d];
+                lScore[d][rr][cc][player] = v;
             }
         }
     }
 }
 void initscore()
 {
-    int line[boardSize];
+    int l[bdsz];
     score[0]=score[1]=0;
     for (int d=0;d<4;++d)
     {
-        for (int i=0;i<boardSize;i++)
-            for (int j=0;j<boardSize;j++)
+        for (int i=0;i<bdsz;i++)
+            for (int j=0;j<bdsz;j++)
             {
                 int r0,c0;
-                linestart(i,j,d,r0,c0);
-                int len=getLine(r0,c0,d,line);
-                double vb=linescore(line,len,BLACK);
-                double vw=linescore(line,len,WHITE);
-                lineScore[d][i][j][0]=vb;
-                lineScore[d][i][j][1]=vw;
+                lstart(i,j,d,r0,c0);
+                int len=getl(r0,c0,d,l);
+                double vb=lscore(l,len,BLACK);
+                double vw=lscore(l,len,WHITE);
+                lScore[d][i][j][0]=vb;
+                lScore[d][i][j][1]=vw;
                 if (i==r0&&j==c0)
                 {
                     score[0]+=vb;
@@ -161,22 +161,22 @@ void initscore()
             }
     }
 }
-double evaluateBoard()
+double evaluatebd()
 {
-    return score[0] - score[1] * defense;
+    return score[0] - score[1];
 }
-void resetboard()
+void resetbd()
 {
     score[0]=score[1]=0;
-    for (int i=0;i<boardSize;i++)
+    for (int i=0;i<bdsz;i++)
     {
-        for (int j=0;j<boardSize;j++)
+        for (int j=0;j<bdsz;j++)
         {
-            board[i][j]=EMPTY;
-            nearCount[i][j]=0;
+            bd[i][j]=EMPTY;
+            nearnum[i][j]=0;
         }
     }
-    alivestone=0;
+    alivest=0;
     initscore();
 }
 #endif

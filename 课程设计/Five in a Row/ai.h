@@ -31,7 +31,7 @@ AIResult aiMove(int aiColor)
         res.seconds = (clock() - startClock) / (double)CLOCKS_PER_SEC;
         return res;
     }
-    orderMoves(moves, aiColor);
+    ordMoves(moves, aiColor);
     if (moves.size() > maxMoves)
         moves.resize(maxMoves);
     const bool aiIsBlack = (aiColor == BLACK);
@@ -55,7 +55,6 @@ AIResult aiMove(int aiColor)
         undo(r, c);
         return key;
     };
-
     for (int depth = 1; depth <= maxDepth; ++depth)
     {
         for (size_t i = 0; i < moves.size(); ++i)
@@ -64,12 +63,10 @@ AIResult aiMove(int aiColor)
                 swap(moves[0], moves[i]);
                 break;
             }
-
         double localBest = -infScore;
         int localR = bestR, localC = bestC;
         bool haveFirst = false;
         bool aborted = false;
-
         for (size_t i = 0; i < moves.size(); ++i)
         {
             if (depth > 1 && (clock() - startClock) * 1000LL / CLOCKS_PER_SEC >= limitMs)
@@ -78,10 +75,8 @@ AIResult aiMove(int aiColor)
                 aborted = true;
                 break;
             }
-
             const int r = moves[i].r, c = moves[i].c;
             double key;
-
             if (!haveFirst)
             {
                 key = rootKey(r, c, depth, -infScore, infScore);
@@ -96,7 +91,6 @@ AIResult aiMove(int aiColor)
                 localC = c;
                 continue;
             }
-
             if (depth == 1)
             {
                 key = rootKey(r, c, depth, -infScore, infScore);
@@ -107,13 +101,11 @@ AIResult aiMove(int aiColor)
                 if (!timeUp && key > localBest)
                     key = rootKey(r, c, depth, localBest, infScore);
             }
-
             if (timeUp)
             {
                 aborted = true;
                 break;
             }
-
             if (key > localBest)
             {
                 localBest = key;
@@ -121,7 +113,6 @@ AIResult aiMove(int aiColor)
                 localC = c;
             }
         }
-
         if (!aborted && haveFirst)
         {
             bestR = localR;
@@ -129,7 +120,6 @@ AIResult aiMove(int aiColor)
             bestKey = localBest;
             res.depth = depth;
         }
-
         if (bestKey >= winScore)
             break;
         if (bestKey <= -winScore)
@@ -137,7 +127,6 @@ AIResult aiMove(int aiColor)
         if (aborted || (clock() - startClock) * 1000LL / CLOCKS_PER_SEC >= limitMs)
             break;
     }
-
     res.r = bestR;
     res.c = bestC;
     res.nodes = nodes;

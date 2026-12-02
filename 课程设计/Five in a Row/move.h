@@ -3,22 +3,23 @@
 #include <algorithm>
 #include "estimate.h"
 #include "wuziqi.h"
+using namespace std;
 void undo(int r,int c)
 {
-    --alivestone;
-    board[r][c]=EMPTY;
-    for (int i=std::max(0,r-2);i<=std::min(boardSize-1,r+2);++i)
-        for (int j=std::max(0,c-2);j<=std::min(boardSize-1,c+2);++j)
-            --nearCount[i][j];
-    refreshline(r, c);
+    --alivest;
+    bd[r][c]=EMPTY;
+    for (int i=max(0,r-2);i<=min(bdsz-1,r+2);++i)
+        for (int j=max(0,c-2);j<=min(bdsz-1,c+2);++j)
+            --nearnum[i][j];
+    refreshl(r, c);
 }
 void domove(int r,int c,int player)
 {
-    ++alivestone;
-    board[r][c]=player;
-    for (int i=std::max(0,r-2);i<=std::min(boardSize-1,r+2);++i)
-        for (int j=std::max(0,c-2);j<=std::min(boardSize-1,c+2);++j)
-            ++nearCount[i][j];
-    refreshline(r, c);
+    ++alivest;
+    bd[r][c]=player;
+    for (int i=max(0,r-2);i<=min(bdsz-1,r+2);++i)
+        for (int j=max(0,c-2);j<=min(bdsz-1,c+2);++j)
+            ++nearnum[i][j];
+    refreshl(r, c);
 }
 #endif

@@ -562,6 +562,12 @@ void play_move(HWND hwnd,int r,int c)
         g_thread=0;
     }
     g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
+    if (g_thread==NULL)
+    {
+        g_aiThinking=0;
+        g_turn=g_human;
+        MessageBoxW(hwnd,L"无法创建 AI 线程！",L"错误",MB_ICONERROR);
+    }
     InvalidateRect(hwnd,NULL,FALSE);
 }
 void human_click(HWND hwnd,int px,int py)

@@ -6,7 +6,7 @@ const int timeLimit = 5000;
 #define EMPTY -1
 #define BLACK 0
 #define WHITE 1
-const double defense = 1.1;
+const double defense = 1.05;
 const int bdsz = 15;
 const double infScore = 1e12;
 const double winScore = 1e10;

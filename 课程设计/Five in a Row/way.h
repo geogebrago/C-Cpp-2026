@@ -61,7 +61,7 @@ void ordMoves(vector<Move>& moves, int player)
     for (Move& move : moves)
     {
         move.score = max(static_cast<double>(pointValue(move.r, move.c, player)),
-                              pointValue(move.r, move.c, opponent) * defense);
+                              pointValue(move.r, move.c, opponent)*defense);
     }
     sort(moves.begin(), moves.end(), moveCompare);
 }

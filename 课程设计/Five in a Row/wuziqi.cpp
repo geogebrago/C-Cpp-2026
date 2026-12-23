@@ -106,6 +106,7 @@ int g_lastR=-1,g_lastC=-1;
 int g_hoverR=-1,g_hoverC=-1;
 int g_hintR[3],g_hintC[3],g_hintN=0;
 int g_aiThinking=0;
+int g_aiRetry=0;
 int g_btnHover=-1;
 int g_tracking=0;
 AIResult g_aires;
@@ -403,6 +404,11 @@ void draw_status(HDC hdc,HWND hwnd)
         text=L"AI 思考中…";
         col=cAccent;
     }
+    else if (g_aiRetry)
+    {
+        text=L"AI 线程创建失败 · 按 T 重试";
+        col=cLose;
+    }
     else if (g_turn==g_human)
         text=L"你的回合 · 黑棋";
     else
@@ -483,6 +489,7 @@ void reset_game(HWND hwnd)
     g_lastR=g_lastC=-1;
     g_hoverR=g_hoverC=-1;
     g_hintN=0;
+    g_aiRetry=0;
     g_aires=AIResult();
     memset(g_winMask,0,sizeof(g_winMask));
     snapshot();
@@ -505,6 +512,7 @@ void do_undo(HWND hwnd)
     g_lastR=g_lastC=-1;
     g_hoverR=g_hoverC=-1;
     g_hintN=0;
+    g_aiRetry=0;
     g_aires=AIResult();
     memset(g_winMask,0,sizeof(g_winMask));
     snapshot();
@@ -528,6 +536,34 @@ DWORD WINAPI ai_thread(LPVOID)
     g_aires=aiMove(g_ai);
     PostMessage(g_hwnd,WM_AI_DONE,0,0);
     return 0;
+}
+void launch_ai(HWND hwnd)
+{
+    g_aiThinking=1;
+    g_aiRetry=0;
+    if (g_thread)
+    {
+        CloseHandle(g_thread);
+        g_thread=0;
+    }
+    int retryCount=0;
+    while (g_thread==0&&retryCount<5)
+    {
+        g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
+        if (g_thread==0) retryCount++;
+    }
+    if (g_thread==0)
+    {
+        g_aiThinking=0;
+        g_aiRetry=1;
+        MessageBoxW(hwnd,L"无法创建 AI 线程！按 T 重试。",L"错误",MB_ICONERROR);
+    }
+    InvalidateRect(hwnd,NULL,FALSE);
+}
+void retry_ai(HWND hwnd)
+{
+    if (!g_aiRetry||g_aiThinking||g_state!=0) return;
+    launch_ai(hwnd);
 }
 void play_move(HWND hwnd,int r,int c)
 {
@@ -555,26 +591,7 @@ void play_move(HWND hwnd,int r,int c)
     }
     snapshot();
     g_turn=g_ai;
-    g_aiThinking=1;
-    if (g_thread)
-    {
-        CloseHandle(g_thread);
-        g_thread=0;
-    }
-    g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
-    int retryCount = 0;
-    while (g_thread==0)
-    {
-        retryCount++;
-        if (retryCount > 5)
-        {
-            MessageBoxW(hwnd,L"无法创建 AI 线程！准备退出。",L"错误",MB_ICONERROR);
-            exit(1);
-        }
-        g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
-        MessageBoxW(hwnd,L"无法创建 AI 线程！重试中...",L"错误",MB_ICONERROR);
-    }
-    InvalidateRect(hwnd,NULL,FALSE);
+    launch_ai(hwnd);
 }
 void human_click(HWND hwnd,int px,int py)
 {
@@ -675,6 +692,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
         if (wParam=='U'||wParam=='u') do_undo(hwnd);
         else if (wParam=='H'||wParam=='h') do_hint(hwnd);
         else if (wParam=='R'||wParam=='r') reset_game(hwnd);
+        else if (wParam=='T'||wParam=='t') retry_ai(hwnd);
         else if (wParam>='1'&&wParam<='3'&&(int)(wParam-'1')<g_hintN)
             play_move(hwnd,g_hintR[wParam-'1'],g_hintC[wParam-'1']);
         return 0;

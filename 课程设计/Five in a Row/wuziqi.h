@@ -10,7 +10,7 @@ const double defense = 1.05;
 const int bdsz = 15;
 const double infScore = 1e12;
 const double winScore = 1e10;
-const int maxDepth = 12;
+const int maxDepth = 10;
 const int maxMoves = 16;
 extern int bd[bdsz][bdsz];
 extern int nearnum[bdsz][bdsz];

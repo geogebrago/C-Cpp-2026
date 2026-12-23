@@ -20,13 +20,6 @@ vector<Move> generateMoves()
         for (int j=0;j<bdsz;j++)
             if (nearnum[i][j]>0&&bd[i][j]==EMPTY)
                 moves.push_back({i,j,0});
-    if (moves.empty())
-    {
-        for (int i=0;i<bdsz;i++)
-            for (int j=0;j<bdsz;j++)
-                if (bd[i][j]==EMPTY)
-                    moves.push_back({i,j,0});
-    }
     return moves;
 }
 int pointValue(int r, int c, int player)

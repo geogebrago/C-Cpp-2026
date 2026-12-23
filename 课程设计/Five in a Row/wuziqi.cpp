@@ -499,10 +499,12 @@ void do_undo(HWND hwnd)
 {
     if (g_aiThinking) return;
     int steps=0;
-    while (steps<2&&!g_history.empty())
+    int removed[2]={0,0};
+    while (!g_history.empty()&&(removed[BLACK]==0||removed[WHITE]==0))
     {
         int r=g_history.back().first,c=g_history.back().second;
         g_history.pop_back();
+        ++removed[bd[r][c]];
         undo(r,c);
         steps++;
     }
@@ -534,7 +536,7 @@ void do_hint(HWND hwnd)
 DWORD WINAPI ai_thread(LPVOID)
 {
     g_aires=aiMove(g_ai);
-    PostMessage(g_hwnd,WM_AI_DONE,0,0);
+    if (g_hwnd) PostMessage(g_hwnd,WM_AI_DONE,0,0);
     return 0;
 }
 void launch_ai(HWND hwnd)
@@ -734,16 +736,14 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
         return 0;
     }
     case WM_DESTROY:
-        if (g_aiThinking&&g_thread)
+        if (g_thread)
         {
             timeUp=true;
             WaitForSingleObject(g_thread,5000);
-        }
-        if (g_thread)
-        {
             CloseHandle(g_thread);
             g_thread=0;
         }
+        g_hwnd=0;
         if (g_fontBig) DeleteObject(g_fontBig);
         if (g_fontMid) DeleteObject(g_fontMid);
         if (g_fontSm) DeleteObject(g_fontSm);

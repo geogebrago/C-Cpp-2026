@@ -562,11 +562,17 @@ void play_move(HWND hwnd,int r,int c)
         g_thread=0;
     }
     g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
-    if (g_thread==NULL)
+    int retryCount = 0;
+    while (g_thread==0)
     {
-        g_aiThinking=0;
-        g_turn=g_human;
-        MessageBoxW(hwnd,L"无法创建 AI 线程！",L"错误",MB_ICONERROR);
+        retryCount++;
+        if (retryCount > 5)
+        {
+            MessageBoxW(hwnd,L"无法创建 AI 线程！准备退出。",L"错误",MB_ICONERROR);
+            exit(1);
+        }
+        g_thread=CreateThread(NULL,0,ai_thread,NULL,0,NULL);
+        MessageBoxW(hwnd,L"无法创建 AI 线程！重试中...",L"错误",MB_ICONERROR);
     }
     InvalidateRect(hwnd,NULL,FALSE);
 }

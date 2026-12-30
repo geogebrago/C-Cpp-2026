@@ -280,7 +280,7 @@ bool openingLookup(int player, int &r, int &c, const char *&name)
     {
         if (player != WHITE || bd[bdsz / 2][bdsz / 2] != BLACK) return false;
         r = 6;
-        c = 8;                  // 白2斜指应手（浦月定式的白2）
+        c = 8;
         name = "斜指";
         return true;
     }

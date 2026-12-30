@@ -2,6 +2,7 @@
 #define CCPP2026_AI_H
 //yaoyizhizhaochongsichongsamdejiedian
 #include<bits/stdc++.h>
+#include"opening.h"
 using namespace std;
 struct AIResult
 {
@@ -10,6 +11,7 @@ struct AIResult
     long long nodes;
     double score;
     double seconds;
+    const char *opening;
 };
 AIResult aiMove(int aiColor)
 {
@@ -19,9 +21,22 @@ AIResult aiMove(int aiColor)
     res.nodes = 0;
     res.score = 0.0;
     res.seconds = 0.0;
+    res.opening = 0;
     startClock = clock();
     nodes = 0;
     timeUp = false;
+    int bookR = -1, bookC = -1;
+    const char *opName = 0;
+    bool bookHit = openingLookup(aiColor, bookR, bookC, opName);
+    res.opening = opName;
+    if (bookHit && bookR >= 0 && bookC >= 0)
+    {
+        res.r = bookR;
+        res.c = bookC;
+        res.nodes = nodes;
+        res.seconds = (clock() - startClock) / (double)CLOCKS_PER_SEC;
+        return res;
+    }
     clear_tt();
     vector<Move> moves = generateMoves();
     if (moves.empty())
@@ -85,22 +100,46 @@ AIResult aiMove(int aiColor)
     }
     if (oppFound&&oppR>=0&&oppC>=0)
     {
-        bool found=false;
+        //yaoyizhizhaochongsichongsan: 反做杀候选优先，攻守兼备优先于单纯堵点
+        vector<Move> ordered;
+        bool blockAdded=false;
         for (size_t i=0;i<moves.size();++i)
-            if (moves[i].r==oppR&&moves[i].c==oppC)
+            if (moves[i].r==oppR&&moves[i].c==oppC&&threatBonus(oppR,oppC,aiColor)>=chongsi)
             {
-                swap(moves[0],moves[i]);
-                found=true;
+                ordered.push_back(moves[i]);
+                moves.erase(moves.begin()+i);
+                blockAdded=true;
                 break;
             }
-        if (!found)
+        for (size_t i=0;i<moves.size();)
         {
-            moves.push_back({oppR,oppC,0});
-            for (size_t i=moves.size()-1;i>0;--i)
-                swap(moves[i],moves[i-1]);
-            if ((int)moves.size()>maxMoves)
-                moves.resize(maxMoves);
+            if (threatBonus(moves[i].r,moves[i].c,aiColor)>=chongsi)
+            {
+                ordered.push_back(moves[i]);
+                moves.erase(moves.begin()+i);
+            }
+            else
+                ++i;
         }
+        if (!blockAdded)
+        {
+            bool found=false;
+            for (size_t i=0;i<moves.size();++i)
+                if (moves[i].r==oppR&&moves[i].c==oppC)
+                {
+                    ordered.push_back(moves[i]);
+                    moves.erase(moves.begin()+i);
+                    found=true;
+                    break;
+                }
+            if (!found)
+                ordered.push_back({oppR,oppC,0});
+        }
+        for (size_t i=0;i<moves.size();++i)
+            ordered.push_back(moves[i]);
+        moves.swap(ordered);
+        if ((int)moves.size()>maxMoves)
+            moves.resize(maxMoves);
     }
     const bool aiIsBlack = (aiColor == BLACK);
     int bestR = moves[0].r, bestC = moves[0].c;

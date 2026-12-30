@@ -11,6 +11,11 @@ const int huosan=1000;
 const int chongsan=100;
 const int huoer=10;
 const int chonger=1;
+const int shuangsi=20000;
+const int sisan=12000;
+const int tongsanlu=9000;
+const int shuangsan=6000;
+const int gongshou=1500;
 int picscore(int cnt,int huo)
 {
     if (cnt>=5) return wu;

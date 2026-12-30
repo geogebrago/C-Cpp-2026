@@ -439,6 +439,17 @@ void draw_board(HDC hdc,HWND hwnd)
         DeleteObject(lb);
     }
 }
+const wchar_t *wopening(const char *s)
+{
+    static wchar_t buf[32];
+    if (s==0)
+    {
+        buf[0]=0;
+        return buf;
+    }
+    MultiByteToWideChar(CP_UTF8,0,s,-1,buf,32);
+    return buf;
+}
 void draw_status(HDC hdc,HWND hwnd)
 {
     RECT rc;
@@ -514,8 +525,13 @@ void draw_status(HDC hdc,HWND hwnd)
     DeleteObject(abr);
     wchar_t info[160];
     info[0]=0;
-    if (g_aires.depth>0||g_aires.nodes>0||g_aires.seconds>0)
-        swprintf(info,160,L"深度 %d   节点 %lld   用时 %.2f 秒",g_aires.depth,g_aires.nodes,g_aires.seconds);
+    if (g_aires.depth>0||g_aires.nodes>0||g_aires.seconds>0||g_aires.opening!=0)
+    {
+        int n=0;
+        if (g_aires.opening!=0)
+            n+=swprintf(info+n,160-n,L"开局 %ls   ",wopening(g_aires.opening));
+        swprintf(info+n,160-n,L"深度 %d   节点 %lld   用时 %.2f 秒",g_aires.depth,g_aires.nodes,g_aires.seconds);
+    }
     RECT r2={0,S(84),rc.right,S(104)};
     SetTextColor(hdc,cDim);
     DrawTextW(hdc,info,-1,&r2,DT_CENTER|DT_VCENTER|DT_SINGLELINE);

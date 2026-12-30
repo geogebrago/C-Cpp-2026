@@ -1,5 +1,6 @@
 #ifndef CCPP2026_AI_H
 #define CCPP2026_AI_H
+//yaoyizhizhaochongsichongsamdejiedian
 #include<bits/stdc++.h>
 using namespace std;
 struct AIResult
@@ -21,6 +22,7 @@ AIResult aiMove(int aiColor)
     startClock = clock();
     nodes = 0;
     timeUp = false;
+    clear_tt();
     vector<Move> moves = generateMoves();
     if (moves.empty())
         return res;
@@ -34,6 +36,25 @@ AIResult aiMove(int aiColor)
     ordMoves(moves, aiColor);
     if (moves.size() > maxMoves)
         moves.resize(maxMoves);
+    int killR=-1,killC=-1;
+    int saveLimit=limitMs;
+    limitMs=min(limitMs,800);
+    bool killFound=vcf(aiColor,12,killR,killC);
+    if (!killFound)
+    {
+        limitMs=min(saveLimit,1500);
+        killFound=vct(aiColor,10,killR,killC);
+    }
+    limitMs=saveLimit;
+    if (killFound)
+    {
+        res.r=killR;
+        res.c=killC;
+        res.depth=maxDepth;
+        res.nodes=nodes;
+        res.seconds=(clock()-startClock)/(double)CLOCKS_PER_SEC;
+        return res;
+    }
     const bool aiIsBlack = (aiColor == BLACK);
     int bestR = moves[0].r, bestC = moves[0].c;
     double bestKey = 0.0;

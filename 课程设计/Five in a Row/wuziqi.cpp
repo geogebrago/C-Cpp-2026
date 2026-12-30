@@ -5,12 +5,14 @@
 #include<iostream>
 #include<Windows.h>
 #include<windowsx.h>
+#include<random>
 #include "wuziqi.h"
 #include "basic.h"
 #include "estimate.h"
 #include "win.h"
 #include "move.h"
 #include "way.h"
+#include "vcf.h"
 #include "minmax.h"
 #include "ai.h"
 using namespace std;
@@ -77,8 +79,13 @@ void load_gdi()
 int bd[bdsz][bdsz],nearnum[bdsz][bdsz];
 double score[2];
 int dr[4]={1,0,1,1},dc[4]={0,1,1,-1};
+mt19937 gen(time(0));
 double lScore[4][bdsz][bdsz][2];
 int alivest;
+unsigned long long zKey;
+unsigned long long zobrist[2][bdsz][bdsz];
+unsigned long long sideKey[2];
+TTEntry tt[TT_SIZE];
 const int winW=760,winH=880;
 const int topH=112,botH=78;
 const int pad=24;
@@ -479,6 +486,26 @@ void draw_scene(HDC hdc,HWND hwnd)
     draw_board(hdc,hwnd);
     draw_buttons(hdc,hwnd);
 }
+void init_zobrist()
+{
+    for (int player=0;player<2;++player)
+    {
+        for (int r=0;r<bdsz;++r)
+        {
+            for (int c=0;c<bdsz;++c)
+            {
+                zobrist[player][r][c]=((unsigned long long)gen()<<32)|gen();
+            }
+        }
+    }
+    sideKey[0]=((unsigned long long)gen()<<32)|gen();
+    sideKey[1]=((unsigned long long)gen()<<32)|gen();
+    zKey=0;
+}
+void clear_tt()
+{
+    memset(tt,0,sizeof(tt));
+}
 void reset_game(HWND hwnd)
 {
     if (g_aiThinking) return;
@@ -612,6 +639,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
         g_fontSm=CreateFontW(-S(16),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,VARIABLE_PITCH|FF_SWISS,L"Microsoft YaHei");
         g_hand=LoadCursor(NULL,IDC_HAND);
         g_arrow=LoadCursor(NULL,IDC_ARROW);
+        init_zobrist();
         resetbd();
         g_turn=g_human;
         snapshot();

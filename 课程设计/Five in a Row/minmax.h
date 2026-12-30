@@ -9,10 +9,22 @@ using namespace std;
 double minmax(int player, int depth, double alpha, double beta, int ply)
 {
     ++nodes;
+
     if (timeUp)
         return evaluatebd();
     if (depth <= 0)
         return evaluatebd();
+    unsigned long long key=zKey^sideKey[player];
+    TTEntry &e=tt[key&(TT_SIZE-1)];
+    if (e.key==key&&e.depth>=depth)
+    {
+        if (e.flag==TT_EXACT)
+            return e.value;
+        if (e.flag==TT_LOWER&&e.value>=beta)
+            return e.value;
+        if (e.flag==TT_UPPER&&e.value<=alpha)
+            return e.value;
+    }
     vector<Move> moves = generateMoves();
     if (moves.empty())
         return evaluatebd();
@@ -20,8 +32,20 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
     int width = widthAt(ply);
     if ((int)moves.size() > width)
         moves.resize(width);
+    if (e.key==key&&e.bestR>=0)
+    {
+        for (size_t i=0;i<moves.size();++i)
+            if (moves[i].r==e.bestR&&moves[i].c==e.bestC)
+            {
+                swap(moves[0],moves[i]);
+                break;
+            }
+    }
     const bool isMax = (player == BLACK);
+    double alphaOrig=alpha;
+    double betaOrig=beta;
     double best = isMax ? -infScore : infScore;
+    int bestR=-1,bestC=-1;
     for (size_t i = 0; i < moves.size(); ++i)
     {
         const int r = moves[i].r, c = moves[i].c;
@@ -41,21 +65,29 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
         if (isMax)
         {
             if (val > best)
+            {
                 best = val;
+                bestR = r;
+                bestC = c;
+            }
             if (best > alpha)
                 alpha = best;
         }
         else
         {
             if (val < best)
+            {
                 best = val;
+                bestR = r;
+                bestC = c;
+            }
             if (best < beta)
                 beta = best;
         }
         if (best >= winScore && isMax)
-            return best;
+            break;
         if (best <= -winScore && !isMax)
-            return best;
+            break;
         if (alpha >= beta)
             break;
         if ((nodes & 511) == 0 && (clock() - startClock) * 1000LL / CLOCKS_PER_SEC >= limitMs)
@@ -63,6 +95,20 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
             timeUp = true;
             return best;
         }
+    }
+    if (!timeUp)
+    {
+        e.key=key;
+        e.depth=depth;
+        e.value=best;
+        e.bestR=bestR;
+        e.bestC=bestC;
+        if (best <= alphaOrig)
+            e.flag=TT_UPPER;
+        else if (best >= betaOrig)
+            e.flag=TT_LOWER;
+        else
+            e.flag=TT_EXACT;
     }
     return best;
 }

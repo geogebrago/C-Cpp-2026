@@ -167,6 +167,7 @@ double evaluatebd()
 }
 void resetbd()
 {
+    zKey=0;
     score[0]=score[1]=0;
     for (int i=0;i<bdsz;i++)
     {

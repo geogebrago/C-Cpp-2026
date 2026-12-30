@@ -41,7 +41,7 @@ configure_file("课程设计/Five in a Row/wuziqi.cpp"
 configure_file("课程设计/Five in a Row/test.cpp"
         "${FIVE_IN_A_ROW_BUILD_DIR}/grid4x4.cpp" COPYONLY)
 foreach(FIVE_HEADER
-        ai.h basic.h estimate.h minmax.h move.h way.h win.h wuziqi.h)
+        ai.h basic.h estimate.h minmax.h move.h vcf.h way.h win.h wuziqi.h)
     configure_file("课程设计/Five in a Row/${FIVE_HEADER}"
             "${FIVE_IN_A_ROW_BUILD_DIR}/${FIVE_HEADER}" COPYONLY)
 endforeach()

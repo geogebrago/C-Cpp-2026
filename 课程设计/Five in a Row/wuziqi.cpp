@@ -86,6 +86,7 @@ unsigned long long zKey;
 unsigned long long zobrist[2][bdsz][bdsz];
 unsigned long long sideKey[2];
 TTEntry tt[TT_SIZE];
+int historyScore[2][bdsz][bdsz];
 const int winW=760,winH=880;
 const int topH=112,botH=78;
 const int pad=24;
@@ -107,8 +108,9 @@ HANDLE g_thread=0;
 int g_disp[bdsz][bdsz];
 int g_winMask[bdsz][bdsz];
 int g_turn=BLACK;
-const int g_human=BLACK,g_ai=WHITE;
+int g_human=BLACK,g_ai=WHITE;
 int g_state=0;
+int g_choosing=1;
 int g_lastR=-1,g_lastC=-1;
 int g_hoverR=-1,g_hoverC=-1;
 int g_hintR[3],g_hintC[3],g_hintN=0;
@@ -175,8 +177,34 @@ int hit_btn(HWND hwnd,int px,int py)
     }
     return -1;
 }
+RECT choice_rect(HWND hwnd,int i)
+{
+    RECT rc;
+    GetClientRect(hwnd,&rc);
+    const int w=S(160),h=S(46),gap=S(28);
+    int total=2*w+gap;
+    int x=(rc.right-total)/2;
+    int y=rc.bottom-S(botH)+(S(botH)-h)/2;
+    RECT r={x+i*(w+gap),y,x+i*(w+gap)+w,y+h};
+    return r;
+}
+int hit_choice(HWND hwnd,int px,int py)
+{
+    for (int i=0;i<2;i++)
+    {
+        RECT r=choice_rect(hwnd,i);
+        if (px>=r.left&&px<r.right&&py>=r.top&&py<r.bottom) return i;
+    }
+    return -1;
+}
 void update_rate()
 {
+    if (g_choosing)
+    {
+        g_humanRate=50.0;
+        g_aiRate=50.0;
+        return;
+    }
     if (g_state==1)
     {
         g_humanRate=100.0;
@@ -195,8 +223,35 @@ void update_rate()
         g_aiRate=50.0;
         return;
     }
+    int winPts[2]={0,0};
+    for (int r=0;r<bdsz;r++)
+        for (int c=0;c<bdsz;c++)
+        {
+            if (bd[r][c]!=EMPTY||nearnum[r][c]==0) continue;
+            if (fiveAt(r,c,BLACK)) winPts[BLACK]++;
+            if (fiveAt(r,c,WHITE)) winPts[WHITE]++;
+        }
+    if (winPts[g_turn]>0)
+    {
+        g_humanRate=(g_turn==g_human)?99.0:1.0;
+        g_aiRate=100.0-g_humanRate;
+        return;
+    }
+    int opp=1-g_turn;
+    if (winPts[opp]>=2)
+    {
+        g_humanRate=(opp==g_human)?99.0:1.0;
+        g_aiRate=100.0-g_humanRate;
+        return;
+    }
     double d=score[g_human]-score[g_ai];
-    g_humanRate=100.0/(1.0+exp(-d/1500.0));
+    if (g_turn==g_human)
+        d+=150.0;
+    else
+        d-=150.0;
+    g_humanRate=100.0/(1.0+exp(-d/3000.0));
+    if (g_humanRate<2.0) g_humanRate=2.0;
+    if (g_humanRate>98.0) g_humanRate=98.0;
     g_aiRate=100.0-g_humanRate;
 }
 void snapshot()
@@ -391,7 +446,12 @@ void draw_status(HDC hdc,HWND hwnd)
     SetBkMode(hdc,TRANSPARENT);
     const wchar_t *text;
     COLORREF col=cText;
-    if (g_state==1)
+    if (g_choosing)
+    {
+        text=L"请选择先后手";
+        col=cAccent;
+    }
+    else if (g_state==1)
     {
         text=L"你赢了！按 R 开始新局";
         col=cWin;
@@ -417,9 +477,9 @@ void draw_status(HDC hdc,HWND hwnd)
         col=cLose;
     }
     else if (g_turn==g_human)
-        text=L"你的回合 · 黑棋";
+        text=g_human==BLACK?L"你的回合 · 黑棋":L"你的回合 · 白棋";
     else
-        text=L"AI 回合 · 白棋";
+        text=g_ai==BLACK?L"AI 回合 · 黑棋":L"AI 回合 · 白棋";
     RECT r1={0,S(4),rc.right,S(44)};
     SetTextColor(hdc,col);
     HGDIOBJ of=SelectObject(hdc,g_fontBig);
@@ -463,8 +523,22 @@ void draw_status(HDC hdc,HWND hwnd)
 }
 void draw_buttons(HDC hdc,HWND hwnd)
 {
-    const wchar_t *text[3]={L"悔棋 U",L"提示 H",L"新局 R"};
     SetBkMode(hdc,TRANSPARENT);
+    if (g_choosing)
+    {
+        const wchar_t *text[2]={L"执黑先手",L"执白后手"};
+        for (int i=0;i<2;i++)
+        {
+            RECT r=choice_rect(hwnd,i);
+            fill_round(hdc,r,S(12),i==g_btnHover?cBtnHover:cBtn,cBtnEdge);
+            SetTextColor(hdc,cText);
+            HGDIOBJ of=SelectObject(hdc,g_fontMid);
+            DrawTextW(hdc,text[i],-1,&r,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+            SelectObject(hdc,of);
+        }
+        return;
+    }
+    const wchar_t *text[3]={L"悔棋 U",L"提示 H",L"新局 R"};
     for (int i=0;i<3;i++)
     {
         RECT r=btn_rect(hwnd,i);
@@ -505,14 +579,17 @@ void init_zobrist()
 void clear_tt()
 {
     memset(tt,0,sizeof(tt));
+    memset(historyScore,0,sizeof(historyScore));
 }
+void launch_ai(HWND hwnd);
 void reset_game(HWND hwnd)
 {
     if (g_aiThinking) return;
     resetbd();
     g_history.clear();
     g_state=0;
-    g_turn=g_human;
+    g_choosing=1;
+    g_turn=BLACK;
     g_lastR=g_lastC=-1;
     g_hoverR=g_hoverC=-1;
     g_hintN=0;
@@ -524,7 +601,7 @@ void reset_game(HWND hwnd)
 }
 void do_undo(HWND hwnd)
 {
-    if (g_aiThinking) return;
+    if (g_aiThinking||g_choosing) return;
     int steps=0;
     int removed[2]={0,0};
     while (!g_history.empty()&&(removed[BLACK]==0||removed[WHITE]==0))
@@ -537,7 +614,7 @@ void do_undo(HWND hwnd)
     }
     if (steps==0) return;
     g_state=0;
-    g_turn=g_human;
+    g_turn=(alivest%2==0)?BLACK:WHITE;
     g_lastR=g_lastC=-1;
     g_hoverR=g_hoverC=-1;
     g_hintN=0;
@@ -545,11 +622,14 @@ void do_undo(HWND hwnd)
     g_aires=AIResult();
     memset(g_winMask,0,sizeof(g_winMask));
     snapshot();
-    InvalidateRect(hwnd,NULL,FALSE);
+    if (g_turn==g_ai)
+        launch_ai(hwnd);
+    else
+        InvalidateRect(hwnd,NULL,FALSE);
 }
 void do_hint(HWND hwnd)
 {
-    if (g_aiThinking||g_state!=0||g_turn!=g_human) return;
+    if (g_aiThinking||g_choosing||g_state!=0||g_turn!=g_human) return;
     vector<Move> tips=generateMoves();
     ordMoves(tips,g_human);
     g_hintN=min((int)tips.size(),3);
@@ -591,12 +671,27 @@ void launch_ai(HWND hwnd)
 }
 void retry_ai(HWND hwnd)
 {
-    if (!g_aiRetry||g_aiThinking||g_state!=0) return;
+    if (g_choosing||!g_aiRetry||g_aiThinking||g_state!=0) return;
     launch_ai(hwnd);
+}
+void choose_side(HWND hwnd,int color)
+{
+    if (!g_choosing||g_aiThinking) return;
+    g_human=color;
+    g_ai=1-color;
+    g_choosing=0;
+    g_turn=BLACK;
+    g_hoverR=g_hoverC=-1;
+    g_btnHover=-1;
+    snapshot();
+    if (g_turn==g_ai)
+        launch_ai(hwnd);
+    else
+        InvalidateRect(hwnd,NULL,FALSE);
 }
 void play_move(HWND hwnd,int r,int c)
 {
-    if (g_aiThinking||g_state!=0||g_turn!=g_human) return;
+    if (g_aiThinking||g_choosing||g_state!=0||g_turn!=g_human) return;
     if (!in(r,c)||bd[r][c]!=EMPTY) return;
     domove(r,c,g_human);
     g_history.push_back({r,c});
@@ -641,7 +736,8 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
         g_arrow=LoadCursor(NULL,IDC_ARROW);
         init_zobrist();
         resetbd();
-        g_turn=g_human;
+        g_choosing=1;
+        g_turn=BLACK;
         snapshot();
         return 0;
     case WM_PAINT:
@@ -677,12 +773,12 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
         }
         int px=GET_X_LPARAM(lParam),py=GET_Y_LPARAM(lParam);
         int nr=-1,nc=-1,r,c;
-        if (g_state==0&&!g_aiThinking&&g_turn==g_human&&hit_cell(hwnd,px,py,r,c)&&g_disp[r][c]==EMPTY)
+        if (g_state==0&&!g_choosing&&!g_aiThinking&&g_turn==g_human&&hit_cell(hwnd,px,py,r,c)&&g_disp[r][c]==EMPTY)
         {
             nr=r;
             nc=c;
         }
-        int nb=hit_btn(hwnd,px,py);
+        int nb=g_choosing?hit_choice(hwnd,px,py):hit_btn(hwnd,px,py);
         if (nr!=g_hoverR||nc!=g_hoverC||nb!=g_btnHover)
         {
             g_hoverR=nr;
@@ -704,13 +800,20 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
             POINT p;
             GetCursorPos(&p);
             ScreenToClient(hwnd,&p);
-            SetCursor(hit_btn(hwnd,p.x,p.y)>=0?g_hand:g_arrow);
+            SetCursor((g_choosing?hit_choice(hwnd,p.x,p.y):hit_btn(hwnd,p.x,p.y))>=0?g_hand:g_arrow);
             return TRUE;
         }
         break;
     case WM_LBUTTONDOWN:
     {
         int px=GET_X_LPARAM(lParam),py=GET_Y_LPARAM(lParam);
+        if (g_choosing)
+        {
+            int b=hit_choice(hwnd,px,py);
+            if (b==0) choose_side(hwnd,BLACK);
+            else if (b==1) choose_side(hwnd,WHITE);
+            return 0;
+        }
         int b=hit_btn(hwnd,px,py);
         if (b==0) do_undo(hwnd);
         else if (b==1) do_hint(hwnd);
@@ -729,6 +832,7 @@ LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wParam,LPARAM lParam)
     case WM_AI_DONE:
         if (g_thread)
         {
+            WaitForSingleObject(g_thread,INFINITE);
             CloseHandle(g_thread);
             g_thread=0;
         }

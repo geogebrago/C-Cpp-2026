@@ -16,7 +16,7 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
         return evaluatebd();
     unsigned long long key=zKey^sideKey[player];
     TTEntry &e=tt[key&(TT_SIZE-1)];
-    if (e.key==key&&e.depth>=depth)
+    if (e.key==key&&e.depth>0&&e.depth>=depth)
     {
         if (e.flag==TT_EXACT)
             return e.value;
@@ -29,10 +29,7 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
     if (moves.empty())
         return evaluatebd();
     ordMoves(moves, player);
-    int width = widthAt(ply);
-    if ((int)moves.size() > width)
-        moves.resize(width);
-    if (e.key==key&&e.bestR>=0)
+    if (e.key==key&&e.depth>0&&e.bestR>=0)
     {
         for (size_t i=0;i<moves.size();++i)
             if (moves[i].r==e.bestR&&moves[i].c==e.bestC)
@@ -41,6 +38,9 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
                 break;
             }
     }
+    int width = widthAt(ply);
+    if ((int)moves.size() > width)
+        moves.resize(width);
     const bool isMax = (player == BLACK);
     double alphaOrig=alpha;
     double betaOrig=beta;
@@ -89,7 +89,10 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
         if (best <= -winScore && !isMax)
             break;
         if (alpha >= beta)
+        {
+            historyScore[player][r][c]+=depth*depth;
             break;
+        }
         if ((nodes & 511) == 0 && (clock() - startClock) * 1000LL / CLOCKS_PER_SEC >= limitMs)
         {
             timeUp = true;
@@ -98,17 +101,20 @@ double minmax(int player, int depth, double alpha, double beta, int ply)
     }
     if (!timeUp)
     {
-        e.key=key;
-        e.depth=depth;
-        e.value=best;
-        e.bestR=bestR;
-        e.bestC=bestC;
-        if (best <= alphaOrig)
-            e.flag=TT_UPPER;
-        else if (best >= betaOrig)
-            e.flag=TT_LOWER;
-        else
-            e.flag=TT_EXACT;
+        if (!(e.key==key&&e.depth>depth))
+        {
+            e.key=key;
+            e.depth=depth;
+            e.value=best;
+            e.bestR=bestR;
+            e.bestC=bestC;
+            if (best <= alphaOrig)
+                e.flag=TT_UPPER;
+            else if (best >= betaOrig)
+                e.flag=TT_LOWER;
+            else
+                e.flag=TT_EXACT;
+        }
     }
     return best;
 }

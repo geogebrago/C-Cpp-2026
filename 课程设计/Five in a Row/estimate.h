@@ -5,7 +5,7 @@
 #include "wuziqi.h"
 using namespace std;
 const int wu=100000;
-const int huosi=10000;
+const int huosi=20000;
 const int chongsi=1200;
 const int huosan=1000;
 const int chongsan=100;
@@ -78,7 +78,7 @@ double lscore(const int *l,int len,int player)
                     int huo2=0;
                     if (i>0&&l[i-1]==EMPTY) ++huo2;
                     if (k<len&&l[k]==EMPTY) ++huo2;
-                    tot+=picscore(all,huo2);
+                    tot+=picscore(cnt+cnt2,huo2);
                 }
                 i=k;
                 continue;

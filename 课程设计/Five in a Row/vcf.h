@@ -10,6 +10,7 @@
 using namespace std;
 bool kill_timeout()
 {
+    if (timeUp) return true;
     return (clock()-startClock)*1000LL/CLOCKS_PER_SEC>=limitMs;
 }
 void putStone(int r,int c,int player)
@@ -188,54 +189,45 @@ bool kill_search(int player,int depth,int allowThree,int &mr,int &mc)
             int ln=collectLiveFourPoints(r,c,player,lfp);
             if (ln>=1&&!hasFourMove(opp))
             {
-                if (ln>=2)
+                vector<pair<int,int> > defs;
+                for (int t=0;t<ln;++t)
                 {
-                    ok=true;
-                }
-                else
-                {
-                    int pr=lfp[0].first,pc=lfp[0].second;
-                    vector<pair<int,int> > defs;
-                    defs.push_back(make_pair(pr,pc));
-                    for (int d=0;d<4;++d)
+                    int pr=lfp[t].first,pc=lfp[t].second;
+                    bool dup=false;
+                    for (size_t u=0;u<defs.size();++u)
+                        if (defs[u].first==pr&&defs[u].second==pc)
+                            dup=true;
+                    if (!dup)
+                        defs.push_back(make_pair(pr,pc));
+                    putStone(pr,pc,player);
+                    vector<pair<int,int> > wps;
+                    getWinPoints(pr,pc,player,wps);
+                    takeStone(pr,pc);
+                    for (size_t u=0;u<wps.size();++u)
                     {
-                        int l[9],rr[9],cc[9];
-                        int len=lineCells(r,c,d,l,rr,cc);
-                        int idx=-1;
-                        for (int t=0;t<len;++t)
-                            if (rr[t]==pr&&cc[t]==pc) idx=t;
-                        if (idx<0) continue;
-                        l[idx]=player;
-                        vector<pair<int,int> > wps;
-                        lineWinPoints(l,len,rr,cc,player,wps);
-                        l[idx]=EMPTY;
-                        for (size_t t=0;t<wps.size();++t)
-                        {
-                            bool dup=false;
-                            for (size_t u=0;u<defs.size();++u)
-                                if (defs[u].first==wps[t].first&&defs[u].second==wps[t].second)
-                                    dup=true;
-                            if (!dup)
-                                defs.push_back(wps[t]);
-                        }
+                        dup=false;
+                        for (size_t v=0;v<defs.size();++v)
+                            if (defs[v].first==wps[u].first&&defs[v].second==wps[u].second)
+                                dup=true;
+                        if (!dup)
+                            defs.push_back(wps[u]);
+                    }
+                }
+                ok=true;
+                for (size_t t=0;t<defs.size()&&ok;++t)
+                {
+                    int dr2=defs[t].first,dc2=defs[t].second;
+                    if (bd[dr2][dc2]!=EMPTY) continue;
+                    if (fiveAt(dr2,dc2,opp))
+                    {
+                        ok=false;
                         break;
                     }
-                    ok=true;
-                    for (size_t t=0;t<defs.size()&&ok;++t)
-                    {
-                        int dr2=defs[t].first,dc2=defs[t].second;
-                        if (bd[dr2][dc2]!=EMPTY) continue;
-                        if (fiveAt(dr2,dc2,opp))
-                        {
-                            ok=false;
-                            break;
-                        }
-                        putStone(dr2,dc2,opp);
-                        int nr=-1,nc=-1;
-                        if (!kill_search(player,depth-1,allowThree,nr,nc))
-                            ok=false;
-                        takeStone(dr2,dc2);
-                    }
+                    putStone(dr2,dc2,opp);
+                    int nr=-1,nc=-1;
+                    if (!kill_search(player,depth-1,allowThree,nr,nc))
+                        ok=false;
+                    takeStone(dr2,dc2);
                 }
             }
         }
